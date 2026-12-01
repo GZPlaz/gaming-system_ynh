@@ -8,6 +8,7 @@ import threading
 import time
 from collections import Counter
 
+import krillion
 import mp_content
 
 COND = threading.Condition()  # guards ROOMS; notified on every change so long-polls wake up
@@ -776,9 +777,67 @@ class LetterBlitz(Game):
         return v
 
 
+
+class PufferParty(Game):
+    SETTINGS = {
+        "rounds": {"label": "Prompts", "options": opts(5, 7, 10), "default": 7},
+        "time": {"label": "Seconds per prompt", "options": opts(15, 25, 40), "default": 25},
+    }
+
+    def start(self):
+        self.qs, self.secs = random.sample(KRILLION_PROMPTS, self.opt("rounds")), self.opt("time")
+        self.next()
+
+    def new_round(self):
+        self.answers, self.results, self.rare = {}, [], []
+        self.set_phase("answer", self.secs)
+
+    def act(self, pid, action, d):
+        if action == "answer" and self.phase == "answer" and pid in self.active() and pid not in self.answers:
+            self.answers[pid] = re.sub(r"\s+", " ", str(d.get("text") or "")).strip()[:60]
+            if self.everyone(self.answers):
+                self.reveal()
+        elif action == "next" and self.phase == "reveal" and self.host(pid):
+            self.next()
+        else:
+            raise Err("You can't do that right now")
+
+    def timeout(self):
+        if self.phase == "answer":
+            self.reveal()
+
+    def reveal(self):
+        ans = self.qs[self.i]["answers"]
+        pos = {pid: krillion.match(ans, a) if a else None for pid, a in self.answers.items()}
+        counts = Counter(p for p in pos.values() if p is not None)
+        for pid in self.active():
+            p = pos.get(pid)
+            pts = 0 if p is None else krillion.base_points(p, len(ans)) // (2 if counts[p] > 1 else 1)
+            self.award(pid, pts)
+            self.results.append({"name": self.name(pid), "answer": self.answers.get(pid, ""), "valid": p is not None, "pts": pts,
+                                 "match": krillion.name(ans[p]) if p is not None else None, "shared": p is not None and counts[p] > 1})
+        self.results.sort(key=lambda r: -r["pts"])
+        self.rare = [krillion.name(a) for j, a in reversed(list(enumerate(ans))) if j not in counts][:3]
+        self.set_phase("reveal")
+
+    def cheat(self, pid):
+        if self.phase != "answer":
+            return None
+        return "Deep cuts: " + ", ".join(krillion.name(a) for a in self.qs[self.i]["answers"][-4:])
+
+    def view(self, pid):
+        if self.phase == "final":
+            return {}
+        v = {**self.round_info(), "prompt": self.qs[self.i]["prompt"], "answered": len(self.answers), "mine": self.answers.get(pid)}
+        if self.phase == "reveal":
+            v.update(results=self.results, rare=self.rare)
+        return v
+
+
 GAMES = {"imposter": Imposter, "triviarace": TriviaRace, "estimate": Estimate, "bluff": Bluff,
          "mostlikely": MostLikely, "connect4online": ConnectFour,
-         "spyhunt": SpyHunt, "mindreader": MindReader, "letterblitz": LetterBlitz}
+         "spyhunt": SpyHunt, "mindreader": MindReader, "letterblitz": LetterBlitz,
+         "pufferparty": PufferParty}
 
 
 def new_player(name, user=None):
@@ -1031,3 +1090,4 @@ for _name in ("TRIVIA", "ESTIMATES", "BLUFFS", "PROMPTS", "SPY_LOCATIONS", "SPEC
             _seen.add(_k)
             _keep.append(_x)
     globals()[_name][:] = _keep
+KRILLION_PROMPTS = krillion.build_prompts(krillion.load_bank())

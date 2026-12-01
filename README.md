@@ -15,12 +15,13 @@ A lightweight, self-hosted brain games platform. It runs on Python's standard li
 - **Spelling Bee**: 7 letters plus the list of words you accept, with ranks and pangrams
 - **Cryptogram**: a quote in a letter-substitution code, with hints
 - **Emoji Decoder**: guess films, phrases and things from emojis
+- **Krillion**: seven prompts a day ("Name a fruit starting with P"), 25 seconds each. The rarer your right answer, the more points and the deeper you dive (1 point = 15 m). Rarity starts from a word-frequency ranking and switches to real answer stats once 5+ players have answered a prompt. Answer lists live in `sources/krillion_bank.json`; in the admin panel write one prompt per line as `Prompt | answer, answer/alt spelling, ...`, most common answers first.
 
 **Daily, automatic:** Number Target, a Countdown-style numbers puzzle that's the same for everyone each day (with a practice mode).
 
-**Anytime games:** Sudoku (Easy/Medium/Hard plus a shared daily grid), Minesweeper, Lights Out, Sliding Puzzle, Code Breaker, 2048, Memory Match, Math Sprint, Simon Says, Nonogram, Schulte Table, Number Memory, Color Clash (Stroop test), Tower of Hanoi Tic-Tac-Toe (unbeatable or casual AI), Connect Four (3 difficulties), Reversi, Flood It, Visual Memory, Chimp Test, Number Sequence and Odd One Out.
+**Anytime games:** Sudoku (Easy/Medium/Hard plus a shared daily grid), Minesweeper, Lights Out, Sliding Puzzle, Code Breaker, 2048, Memory Match, Math Sprint, Simon Says, Nonogram, Schulte Table, Number Memory, Color Clash (Stroop test), Tower of Hanoi, Tic-Tac-Toe (unbeatable or casual AI), Connect Four (3 difficulties), Reversi, Flood It, Visual Memory, Chimp Test, Number Sequence and Odd One Out.
 
-**Multiplayer, played on everyone's own phone:** Imposter, Spy Hunt, Trivia Race, Closest Wins, Bluff, Most Likely To, Mind Reader, Letter Blitz and Connect Four Online. One player creates a room, and friends join with the 4-letter code or an invite link. Rooms are kept in the server's memory and close after 3 hours without activity.
+**Multiplayer, played on everyone's own phone:** Imposter, Spy Hunt, Trivia Race, Closest Wins, Bluff, Most Likely To, Mind Reader, Letter Blitz, Puffer Party (Krillion with friends: matching answers split the points) and Connect Four Online. One player creates a room, and friends join with the 4-letter code or an invite link. Rooms are kept in the server's memory and close after 3 hours without activity.
 
 Anyone can play without an account; progress is then kept in their browser. Players who **create an account** (username + password) get saved stats (points, streaks, dailies solved, wins, personal bests, multiplayer record) and a place on the **global leaderboard** (top 100, accounts only). Points: 100 per daily puzzle solved (25 for trying), 10 per win in other games (max 200/day), 30 per multiplayer win or 10 per game (max 300/day). Multiplayer results are recorded by the server; single-player results are reported by the browser, so treat them as honour-system. Accounts are stored in `/home/yunohost.app/gaming_system/accounts.json`, and staff can manage them in the admin panel (see below).
 

@@ -63,6 +63,15 @@ const FORMS = {
     name: 'Cryptogram', fields: [['quote', 'Quote (at least 10 letters)', 'textarea'], ['author', 'Author (optional)']],
     to: v => ({quote: v.quote, author: v.author}), from: d => d, sum: d => d.quote.slice(0, 60),
   },
+  krillion: {
+    name: 'Krillion', fields: [['lines', 'One prompt per line: Prompt | answers from most to least obvious, comma separated (use / for other spellings, e.g. Kiwi/Kiwifruit). 7 prompts per day, 5+ answers each.', 'textarea']],
+    to: v => ({prompts: v.lines.split('\n').filter(l => l.trim()).map(l => {
+      const [prompt, a = ''] = l.split('|');
+      return {prompt: prompt.trim(), answers: a.split(',').map(x => x.split('/').map(y => y.trim()).filter(Boolean).join('|')).filter(Boolean)};
+    })}),
+    from: d => ({lines: d.prompts.map(q => q.prompt + ' | ' + q.answers.map(a => a.split('|').join('/')).join(', ')).join('\n')}),
+    sum: d => d.prompts.map(q => q.prompt.replace(/^Name /, '')).join(' · ').slice(0, 90),
+  },
   emoji: {
     name: 'Emoji Decoder', fields: [['lines', 'One per line: emojis | answer (alternatives separated by /) | hint', 'textarea']],
     to: v => ({items: v.lines.split('\n').filter(l => l.trim()).map(l => {

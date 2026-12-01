@@ -528,3 +528,18 @@ select { font: inherit; color: inherit; padding: 10px 12px; border-radius: 12px;
 .blitz-answers { display: flex; flex-wrap: wrap; gap: 6px; }
 .blitz-a { padding: 3px 10px; border-radius: 99px; background: var(--surface); font-size: .88rem; }
 .blitz-a.p2 { background: color-mix(in srgb, var(--good) 22%, var(--surface)); } .blitz-a.p0 { opacity: .55; text-decoration: line-through; }
+
+/* ---------- Krillion ---------- */
+.kr { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.kr-gauge { display: flex; align-items: center; gap: 14px; text-align: left; }
+.kr-gauge b { display: block; font-size: 1.6rem; } .kr-gauge small { color: var(--muted); font-weight: 650; }
+.kr-sea { position: relative; width: 44px; height: 140px; border-radius: 22px; overflow: hidden;
+  background: linear-gradient(#8fd8f8, #2a7fd4 25%, #12408f 50%, #081a45 75%, #02040f); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .15); }
+.kr-diver { position: absolute; left: 50%; transform: translate(-50%, -50%); font-size: 1.3rem; transition: top 1s ease; }
+.kr-bar { width: 100%; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.kr-bar i { display: block; height: 100%; background: linear-gradient(90deg, #2a7fd4, #12408f); animation: kr-shrink linear forwards; }
+@keyframes kr-shrink { from { width: 100%; } to { width: 0; } }
+.kr-results { width: 100%; display: grid; gap: 8px; }
+.kr-result { width: 100%; display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 14px; text-align: left; background: var(--surface-2); border-left: 4px solid var(--good); }
+.kr-result.bad { border-left-color: var(--bad); }
+.kr-result small, .kr-result span { color: var(--muted); font-size: .88rem; }

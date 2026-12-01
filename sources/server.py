@@ -14,6 +14,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 import accounts
+import krillion
 import siteconf
 import multiplayer
 
@@ -27,11 +28,12 @@ multiplayer.PUZZLE_FILES = (os.path.join(ROOT, "seed.json"), PUZ)
 multiplayer.ON_RESULT = accounts.mp_result
 accounts.PATH, accounts.SECRET = os.path.join(DATA, "accounts.json"), lambda: config()["secret"]
 accounts.BANS_PATH = os.path.join(DATA, "bans.json")
+krillion.STATS_PATH = os.path.join(DATA, "krillion_stats.json")
 siteconf.PATH = os.path.join(DATA, "site.json")
 accounts.CONFIG = siteconf.get
 multiplayer.HIDDEN = lambda: siteconf.get()["hidden"]
 multiplayer.CHEAT_MODE, multiplayer.SET_CHEATS = accounts.cheat_mode, accounts.set_cheats
-GAMES = ("wordle", "connections", "scramble", "riddle", "trivia", "hangman", "wordsearch", "spellingbee", "cryptogram", "emoji")
+GAMES = ("wordle", "connections", "scramble", "riddle", "trivia", "hangman", "wordsearch", "spellingbee", "cryptogram", "emoji", "krillion")
 EPOCH = datetime.date(2026, 1, 1)
 LOCK = threading.Lock()
 USER_COOKIE = f"bg_user_{PORT}"
@@ -153,6 +155,18 @@ def clean(game, p):
         if not 4 <= len(words) <= 12 or not all(re.fullmatch(r"[A-Z]{3,10}", w) for w in words):
             raise ValueError("Give 4-12 different words of 3-10 letters (A-Z)")
         return {"words": words, "theme": s(p.get("theme"), 60)}
+    if game == "krillion":
+        prompts = []
+        for q in p.get("prompts") or []:
+            prompt = s(q.get("prompt"), 120)
+            answers = ["|".join(x for x in (s(a, 60) for a in str(e).split("|")) if x) for e in q.get("answers") or []]
+            answers = [a for a in answers if a][:600]
+            if not prompt or len(answers) < 5:
+                raise ValueError(f"Prompt {len(prompts) + 1} needs a question and at least 5 answers")
+            prompts.append({"prompt": prompt, "answers": answers})
+        if not 3 <= len(prompts) <= 10:
+            raise ValueError("Give between 3 and 10 prompts (7 is standard)")
+        return {"prompts": prompts}
     raise ValueError("Unknown game")
 
 
@@ -304,6 +318,15 @@ class Handler(SimpleHTTPRequestHandler):
             if not siteconf.get()["leaderboard"]:
                 return self.send_json({"disabled": True, "top": [], "me": None, "players": 0})
             return self.send_json(accounts.leaderboard(self.user()))
+        if p == ["krillion", "answer"] and method == "POST":
+            r = puzzle_for("krillion", today)
+            if not r:
+                return self.send_json({"error": "No puzzle yet"}, 404)
+            b, prompts = self.body(), r["data"]["prompts"]
+            i = int(b.get("i", -1))
+            if not 0 <= i < len(prompts):
+                raise ValueError("Bad prompt")
+            return self.send_json(krillion.answer(r["date"], i, prompts[i], b.get("answer"), b.get("cid")))
         if p == ["site"] and method == "GET":
             return self.send_json(siteconf.get())
         if p[:1] == ["mp"]:
@@ -313,6 +336,8 @@ class Handler(SimpleHTTPRequestHandler):
             r = puzzle_for(p[1], today)
             if not r:
                 return self.send_json({"error": "No puzzle yet"}, 404)
+            if p[1] == "krillion":  # answers stay on the server; players only get the prompts
+                r["data"] = {"prompts": [{"prompt": q["prompt"], "count": len(q["answers"])} for q in r["data"]["prompts"]]}
             r["data"] = base64.b64encode(json.dumps(r["data"]).encode()).decode()  # no casual spoilers
             return self.send_json(r)
         if p[:1] != ["admin"]:

@@ -421,3 +421,23 @@ mpGame({
     return out;
   },
 });
+
+mpGame({
+  id: 'pufferparty', name: 'Puffer Party', icon: '🐡', min: 2,
+  desc: 'Krillion with friends: name the rarest right answer.',
+  how: 'Everyone gets the same prompt and a short time to type one answer. Right answers score 10–100 points, more for rarer answers. If two players give the same answer, they each get half. Wrong answers score nothing.',
+  render(v, ui) {
+    if (v.phase === 'final') return ui.final();
+    const out = [h('div', {class: 'mp-qhead'}, h('span', {}, `Prompt ${v.n} of ${v.total}`), v.phase === 'answer' ? ui.timer(v.left) : null),
+      h('blockquote', {class: 'riddle'}, v.prompt)];
+    if (v.phase === 'answer') {
+      out.push(v.mine != null ? h('p', {class: 'msg'}, `Locked in: “${v.mine || '—'}”`)
+        : ui.form('pp' + v.n, {placeholder: 'Your rarest answer', maxlength: 60}, 'Dive', t => ui.act('answer', {text: t})), ui.waiting(v.answered, v.of));
+    } else {
+      out.push(h('div', {class: 'mp-list'}, v.results.map(r => h('div', {class: 'mp-row'}, h('b', {}, r.name),
+        h('span', {}, r.valid ? r.match + (r.shared ? ' (shared, half points)' : '') : r.answer ? `“${r.answer}” ✗` : '—'), h('span', {class: 'pts'}, r.pts ? `+${r.pts}` : '')))),
+      v.rare.length ? h('p', {class: 'muted'}, 'Deep cuts nobody said: ' + v.rare.join(', ')) : null, ui.board(), ui.hostNext(v.n === v.total ? 'See final scores' : 'Next prompt'));
+    }
+    return out;
+  },
+});
